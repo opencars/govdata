@@ -39,6 +39,7 @@ type Revision struct {
 	FileHashSum     *string             `json:"file_hash_sum"`
 	ResourceCreated ResourceCreatedTime `json:"resource_created"`
 	Size            int                 `json:"size"`
+	Version         int                 `json:"version"`
 }
 
 // TimeFormat is default time format of the government website.
@@ -62,6 +63,10 @@ func (ct *ResourceCreatedTime) UnmarshalJSON(b []byte) (err error) {
 		return
 	}
 	ct.Time, err = time.Parse(ResourceCreatedTimeFormat, s)
+	if err != nil {
+		ct.Time, err = time.Parse(LastModifiedTimeFormat, s)
+	}
+
 	return
 }
 

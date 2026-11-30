@@ -52,6 +52,11 @@ func ResourceRevision(pkg, resource, revision string) (io.ReadCloser, error) {
 	return DefaultClient.ResourceRevision(context.Background(), pkg, resource, revision)
 }
 
+// Download returns the body of a revision by its direct URL.
+func Download(url string) (io.ReadCloser, error) {
+	return DefaultClient.Download(context.Background(), url)
+}
+
 // PackageShow returns information about package by it's unique id.
 // For more information: https://data.gov.ua/pages/aboutuser2.
 func (client *Client) PackageShow(ctx context.Context, id string) (*Package, error) {
@@ -116,6 +121,26 @@ func (client *Client) ResourceShow(ctx context.Context, id string) (*Resource, e
 
 // ResourceRevision returns information about specific revision of a specific resource.
 // This is not a part of API, but it pretty important method
+// Download returns the body of a revision by its direct URL.
+func (client *Client) Download(ctx context.Context, url string) (io.ReadCloser, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to build request: %w", err)
+	}
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("failed to send request: %w", err)
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		resp.Body.Close()
+		return nil, fmt.Errorf("unexpected status: %s", resp.Status)
+	}
+
+	return resp.Body, nil
+}
+
 // for downloading updated version of a resource.
 func (client *Client) ResourceRevision(ctx context.Context, pkg, resource, revision string) (io.ReadCloser, error) {
 	url := BaseURL + "/dataset/" + pkg + "/resource/" + resource + "/revision/" + revision
